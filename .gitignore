@@ -1,0 +1,16 @@
+# Data (never commit market data — large + licensed)
+data/
+*.parquet
+*.csv
+
+# Secrets
+.env
+MASSIVE_API_KEY
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/

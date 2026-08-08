@@ -16,7 +16,8 @@ plus ~$1.30/contract in fees.
 At a 1–10 minute hold, one term that was negligible at seconds is not: **0DTE theta**.
 Ten minutes of decay near expiry is a real cost, and it works against you whether or
 not the trade moves. The underlying-move analysis below is still the necessary first
-filter — it just isn't sufficient on its own anymore.
+filter — it just isn't sufficient on its own anymore. [`GREEKS.md`](GREEKS.md) sizes
+theta and the other terms against the cost bar.
 
 ## Quick start
 
@@ -44,18 +45,24 @@ src/trader/
   data/store.py         # postgres storage for OHLCV bars (schema + upsert)
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
-explorations/           # parked earlier work — see below
+  greeks_reference.py   # regenerate GREEKS.md's tables (no deps, no network)
 data/                   # git-ignored; real market data lives here
 ```
 
 ## Earlier work
 
-[`explorations/`](explorations/README.md) holds a previous iteration: a forward-move
-distribution analysis, an EMA-crossover signal, and a target/stop backtester with a
-random-entry baseline. It's parked, not wired up — all of it ran only on synthetic
-GBM data, so none of its output means anything about the real market. It was also
-written for a 10–60 *second* window; the analysis shapes survive the move to minutes,
-but the bar-spacing assumptions need re-checking. Read its README before reusing any of it.
+An earlier iteration — forward-move distributions, an EMA-crossover signal, and a
+target/stop backtester with a random-entry baseline — lived in `explorations/` and
+was removed to keep the tree small. It only ever ran on synthetic GBM data, so none
+of its output said anything about the real market.
+
+It is still in git history, along with a README explaining what each piece did and
+which assumptions to re-check before reusing it:
+
+```bash
+git show 7d5d1da:explorations/README.md     # what was there and why
+git checkout 7d5d1da -- explorations/       # bring the tree back
+```
 
 ## Next step
 

@@ -2,7 +2,13 @@
 
 One table, `bars`, keyed by (ticker, timespan, multiplier, ts) so re-pulling an
 overlapping date range updates rows in place instead of duplicating them —
-backfills and daily top-ups can both just run.
+backfills and daily top-ups can both just run. `modified_at` records when a row
+was last written — it tracks our write, not anything about the market.
+
+There is no migration story yet: SCHEMA only runs on a table that doesn't exist,
+so changing a column here means dropping `bars` and re-pulling. That's the right
+trade while the data is small and re-fetchable — revisit it once a backfill costs
+real time or money.
 
 Connection comes from `DATABASE_URL` if set; otherwise it is assembled from the
 same POSTGRES_* variables compose.yaml reads, so overriding the password in .env
@@ -32,6 +38,7 @@ CREATE TABLE IF NOT EXISTS bars (
     vwap         DOUBLE PRECISION,
     transactions BIGINT,
     otc          BOOLEAN,
+    modified_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (ticker, timespan, multiplier, ts)
 );
 """
@@ -48,7 +55,9 @@ ON CONFLICT (ticker, timespan, multiplier, ts) DO UPDATE SET
     volume = EXCLUDED.volume,
     vwap = EXCLUDED.vwap,
     transactions = EXCLUDED.transactions,
-    otc = EXCLUDED.otc;
+    otc = EXCLUDED.otc,
+    -- now() is transaction start time, so every row in one write shares a stamp.
+    modified_at = now();
 """
 
 

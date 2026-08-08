@@ -1,5 +1,6 @@
-# Data (never commit market data — large + licensed)
-data/
+# Data (never commit market data — large + licensed).
+# Anchored to the repo root: a bare `data/` also matches src/trader/data/.
+/data/
 *.parquet
 *.csv
 
@@ -14,3 +15,7 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .ruff_cache/
+
+# Editors
+.idea/
+.vscode/

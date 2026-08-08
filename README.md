@@ -1,16 +1,22 @@
 # trader
 
-Research tooling for a short-horizon **SPY options scalp** — trades held ~10–60s,
-executed manually (e.g. Robinhood Legend). This repo is *analysis*, not execution:
-its job is to figure out **what** to trade, not to place orders.
+Research tooling for a short-horizon **SPY options scalp** — trades held ~1–10
+minutes, executed manually (e.g. Robinhood Legend). This repo is *analysis*, not
+execution: its job is to figure out **what** to trade, not to place orders.
 
 ## The question this repo exists to answer first
 
-> Does SPY move enough in 10–60 seconds to clear a round-trip options spread + fees?
+> Does SPY move enough in 1–10 minutes to clear a round-trip options spread + fees?
 
-At this timescale, cost — not direction — dominates P&L. So the first job is
-boring and unavoidable: get real market data into a place we can query it.
-That's all this repo currently does, and it does it end to end.
+Cost still has to be cleared before direction matters, so this stays the first
+question. An ATM 0DTE SPY option has delta ~0.5, so a `$D` move in SPY moves the
+option ~`$0.5 × D`/share (×100/contract), against ~$0.02–0.06 of premium in spread
+plus ~$1.30/contract in fees.
+
+At a 1–10 minute hold, one term that was negligible at seconds is not: **0DTE theta**.
+Ten minutes of decay near expiry is a real cost, and it works against you whether or
+not the trade moves. The underlying-move analysis below is still the necessary first
+filter — it just isn't sufficient on its own anymore.
 
 ## Quick start
 
@@ -47,12 +53,17 @@ data/                   # git-ignored; real market data lives here
 [`explorations/`](explorations/README.md) holds a previous iteration: a forward-move
 distribution analysis, an EMA-crossover signal, and a target/stop backtester with a
 random-entry baseline. It's parked, not wired up — all of it ran only on synthetic
-GBM data, so none of its output means anything about the real market. The analysis
-questions it poses are still the right ones; read its README before reusing any of it.
+GBM data, so none of its output means anything about the real market. It was also
+written for a 10–60 *second* window; the analysis shapes survive the move to minutes,
+but the bar-spacing assumptions need re-checking. Read its README before reusing any of it.
 
 ## Next step
 
-Pull enough real SPY history to characterize 10–60s forward moves, then decide
-whether the underlying clears the cost bar before paying for options-quote data.
-There's a resolution question to settle first: `pull_bars.py` defaults to 1-minute
-bars, and a 10-second horizon needs second-level data.
+Backfill real SPY minute bars and characterize 1–10 minute forward moves against the
+cost bar above.
+
+The resolution question is settled by the wider window: `pull_bars.py`'s default
+1-minute bars are the right granularity for a 1–10 minute hold, so this no longer
+needs a second-level data source. Horizons of 1/5/10 minutes are 1/5/10 bars.
+Options-quote data (real spreads, delta, theta) is the next thing worth paying for —
+but only if the underlying clears the bar first.

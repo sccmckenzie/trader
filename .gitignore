@@ -25,3 +25,4 @@ analysis/
 # Editors
 .idea/
 .vscode/
+scripts/eml_to_md.py

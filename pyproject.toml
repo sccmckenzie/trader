@@ -6,6 +6,7 @@ dependencies = [
     "massive>=2.8.0",
     "numpy>=2.5.1",
     "pandas>=3.0.3",
+    "pandas-stubs~=3.0.3",
     "psycopg[binary]>=3.3.4",
     "pyarrow>=25.0.0",
     "python-dotenv>=1.2.2",

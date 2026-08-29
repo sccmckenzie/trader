@@ -38,13 +38,81 @@ Connection comes from `DATABASE_URL`, or is assembled from the `POSTGRES_*` valu
 compose.yaml reads. Note that massive returns extended-hours bars — filter to RTH
 downstream if you only want the regular session.
 
+## MACD
+
+```bash
+uv run scripts/pull_macd.py --from 2026-08-01 --to 2026-08-05   # SPY 3/10 on 1m
+```
+
+The `macd` table stores only what massive returned — `ema_fast`, `ema_slow`, and
+their difference — keyed by `(ticker, timespan, multiplier, fast_window,
+slow_window, ts)`. The signal line is an EMA of that difference, so it is a choice
+of period rather than an observation, and `trader.data.macd.read_macd()` computes
+it (and the histogram) at whatever `signal_window` you ask for. Re-parameterizing
+the signal costs nothing; changing the fast/slow pair needs a new pull.
+
+The legs come from massive's *EMA* endpoint rather than its MACD endpoint because
+the latter rejects `signal_window >= long_window` — which rules out 3/10/16
+outright. Since the MACD line is `EMA(fast) - EMA(slow)` regardless of signal
+period, two EMA calls reconstruct it with no such constraint.
+
+`read_macd()` resets the signal EMA per session and drops each session's first
+`warmup_bars`. Both matter: an EMA carried across the overnight gap reads that gap
+as a large momentum impulse. Note this is mitigation, not a fix — the stored `macd`
+column came from massive, whose EMAs run continuously across sessions and warm up
+from thin overnight prints, and nothing on the read side can undo that.
+
+## Options price history
+
+```bash
+uv run scripts/pull_option_bars.py --dry-run          # count the calls first
+uv run scripts/pull_option_bars.py --from 2026-08-17 --to 2026-08-21
+```
+
+Per-contract minute bars for the 0DTE chain around the money. `option_contracts`
+holds contract terms (strike, expiry, type) keyed by the OCC ticker;
+`option_bars` holds OHLCV keyed by `(ticker, timespan, multiplier, ts)` — same
+upsert story as `bars`. `trader.data.options.read_option_bars()` returns them
+joined, because a premium of $2.16 means nothing without the strike behind it.
+
+They are separate tables from `bars` on purpose. The `O:` prefix would keep the
+keys from colliding, but sharing would silently widen every existing `bars`
+query — a forward-move distribution over "all of `bars`" would start averaging
+SPY against 0DTE premium.
+
+Two things shape how this is used. **The API allows 5 requests per minute** on
+this key, and each session costs one chain lookup plus one aggregate call per
+contract — a week of 0DTE at the default ±$5 band is 105 calls, so ~21 minutes.
+The script paces itself to stay under the limit and skips contracts that already
+have bars, so a run that dies partway resumes cheaply (`--refresh` to override).
+And **strikes are selected against the session open**, the only reference price
+known in advance; a trending day walks out of a band centred there, so check
+`--dry-run`'s strike range against where the session actually went before
+assuming the ATM contract stayed in the set.
+
+Bars are not a rectangular grid. A contract that did not trade in a minute has
+no row for it, mid-session included — on 2026-08-17 the 781 call printed in 302
+of 390 RTH minutes. Reindex onto the underlying's minute index before comparing
+against SPY, and decide deliberately whether a gap fills or drops: at a 1–10
+minute hold, premium that has not printed in four minutes is itself information
+about whether the trade was exitable.
+
+Note this is *trade* history, not quotes — it gives realized premium, not the
+bid/ask spread the cost bar is mostly made of. Quotes are a separate, much
+larger pull (`/v3/quotes/{optionsTicker}` is tick-level) and are the next thing
+to add once the underlying analysis says which contracts are worth the calls.
+
 ## Layout
 
 ```
 src/trader/
   data/store.py         # postgres storage for OHLCV bars (schema + upsert)
+  data/macd.py          # postgres storage for MACD legs + signal line on read
+  data/options.py       # postgres storage for option contract terms + bars
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
+  pull_macd.py          # fetch MACD legs from massive -> postgres
+  pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres
   greeks_reference.py   # regenerate GREEKS.md's tables (no deps, no network)
 data/                   # git-ignored; real market data lives here
 ```
@@ -72,5 +140,9 @@ cost bar above.
 The resolution question is settled by the wider window: `pull_bars.py`'s default
 1-minute bars are the right granularity for a 1–10 minute hold, so this no longer
 needs a second-level data source. Horizons of 1/5/10 minutes are 1/5/10 bars.
-Options-quote data (real spreads, delta, theta) is the next thing worth paying for —
-but only if the underlying clears the bar first.
+
+Option *trade* history now has a home (see above), which makes the realized side
+of a scalp measurable: how far premium actually moved over 1/5/10 minutes, and
+how often the contract printed at all. Quotes — the real spread, and with it most
+of the cost bar — are still unbought, and still only worth buying if the
+underlying clears the bar first.

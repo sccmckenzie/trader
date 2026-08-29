@@ -16,6 +16,12 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Vital (licensed content)
+vital/
+
+# analysis
+analysis/
+
 # Editors
 .idea/
 .vscode/

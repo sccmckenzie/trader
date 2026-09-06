@@ -16,11 +16,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Vital (licensed content)
+# Vital
 vital/
 
-# analysis
-analysis/
+# analysis (track spec + template, ignore generated output)
+analysis/*
+!analysis/document-spec.md
+!analysis/spy-weekly-template.html
 
 # Editors
 .idea/

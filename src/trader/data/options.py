@@ -34,10 +34,7 @@ from datetime import UTC, date, datetime, timedelta
 import pandas as pd
 import psycopg
 
-from trader.data.store import dsn
-
-EXCHANGE_TZ = "America/New_York"
-RTH_OPEN, RTH_CLOSE = "09:30", "15:59"
+from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, dsn, to_et
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS option_contracts (
@@ -282,17 +279,6 @@ WHERE timespan = %s AND multiplier = %s
 """
 
 
-def _to_et(t: str | datetime) -> datetime:
-    """Parse to a tz-aware datetime in exchange time. Already-aware values pass through."""
-    import zoneinfo
-    et = zoneinfo.ZoneInfo(EXCHANGE_TZ)
-    if isinstance(t, str):
-        t = datetime.fromisoformat(t)
-    if t.tzinfo is None:
-        t = t.replace(tzinfo=et)
-    return t
-
-
 def contract_profits(
     *,
     start: str | datetime,
@@ -315,8 +301,8 @@ def contract_profits(
     ``profit``, ``pct_return``, ``first_ts``, ``last_ts``, sorted descending
     by *sort_by* (``"profit"`` or ``"pct_return"``).  Empty when no bars exist.
     """
-    start = _to_et(start)
-    end = _to_et(end) + timedelta(minutes=multiplier)
+    start = to_et(start)
+    end = to_et(end) + timedelta(minutes=multiplier)
     df = read_option_bars(
         underlying=underlying,
         timespan=timespan,

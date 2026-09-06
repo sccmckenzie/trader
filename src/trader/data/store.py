@@ -18,11 +18,26 @@ moves both the container and this module together.
 from __future__ import annotations
 
 import os
+import zoneinfo
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from urllib.parse import quote
 
 import psycopg
+
+EXCHANGE_TZ = "America/New_York"
+RTH_OPEN, RTH_CLOSE = "09:30", "15:59"
+
+
+def to_et(t: str | datetime) -> datetime:
+    """Parse to a tz-aware datetime in exchange time. Already-aware values pass through."""
+    et = zoneinfo.ZoneInfo(EXCHANGE_TZ)
+    if isinstance(t, str):
+        t = datetime.fromisoformat(t)
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=et)
+    return t
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bars (

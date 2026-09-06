@@ -27,10 +27,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import psycopg
 
-from trader.data.store import dsn
-
-EXCHANGE_TZ = "America/New_York"
-RTH_OPEN, RTH_CLOSE = "09:30", "15:59"
+from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, dsn
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS macd (

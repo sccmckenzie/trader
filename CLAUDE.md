@@ -22,6 +22,9 @@ uv run scripts/eml_to_md.py            # all .eml in vital/ -> .md in vital/
 uv run scripts/eml_to_md.py vital/ out/ # write to a different directory
 ```
 
+After converting, delete the source `.eml` files — only the `.md` output
+should remain in `vital/`.
+
 Never reproduce this content verbatim in committed files, artifacts, or any
 output that could be shared externally. Summarise or paraphrase instead.
 
@@ -46,6 +49,11 @@ uv run scripts/pull_option_bars.py --dry-run   # count API calls first
 
 Re-running an overlapping date range upserts rather than duplicating. Massive
 returns extended-hours bars — filter to RTH downstream if needed.
+
+**Timestamps are UTC.** All `ts` columns are `timestamp with time zone` stored
+in UTC. To filter for regular trading hours, convert to Eastern time first:
+`ts AT TIME ZONE 'America/New_York'`. Filtering on raw `ts` values like
+`EXTRACT(hour FROM ts) BETWEEN 9 AND 15` silently pulls premarket data.
 
 ## Key tables
 

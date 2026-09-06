@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg:        #ffffff;
+  --bg-sunk:   #f6f7f9;
+  --fg:        #1a1d21;
+  --fg-muted:  #5c6470;
+  --rule:      #e2e5ea;
+  --accent:    #2b6cb0;
+  --up:        #26a269;
+  --down:      #c01c28;
+  --shadow:    0 1px 2px rgba(16,20,26,.06), 0 4px 12px rgba(16,20,26,.05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:       #14171c;
+    --bg-sunk:  #1b1f26;
+    --fg:       #e6e9ee;
+    --fg-muted: #9aa3b0;
+    --rule:     #2a303a;
+    --accent:   #7cb0e8;
+    --up:       #57e389;
+    --down:     #f66151;
+    --shadow:   0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:       #14171c;
+  --bg-sunk:  #1b1f26;
+  --fg:       #e6e9ee;
+  --fg-muted: #9aa3b0;
+  --rule:     #2a303a;
+  --accent:   #7cb0e8;
+  --up:       #57e389;
+  --down:     #f66151;
+  --shadow:   0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 58rem; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -0.011em; margin: 2.5em 0 .6em; }
+h1 { font-size: 2rem; margin-top: 0; letter-spacing: -0.02em; }
+h2 { font-size: 1.3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; }
+p  { margin: 0 0 1.1em; }
+a  { color: var(--accent); }
+small, .muted { color: var(--fg-muted); }
+
+.subtitle { color: var(--fg-muted); font-size: 1.05rem; margin: -.3em 0 2em; }
+
+.tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin: 1.5rem 0 2rem; }
+.tile  { background: var(--bg-sunk); border: 1px solid var(--rule); border-radius: 10px; padding: .85rem 1rem; }
+.tile .label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-muted); }
+.tile .value { font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .15rem; }
+.tile .value.up { color: var(--up); }
+.tile .value.down { color: var(--down); }
+
+.chart {
+  color: var(--fg);
+  margin: 1.25rem 0 2rem;
+  overflow-x: auto;
+}
+.chart svg, .chart figure { --plot-background: var(--bg); }
+.chart figure { margin: 0; }
+
+#chart-candle { position: relative; }
+#chart-candle svg { cursor: crosshair; }
+.brush-overlay {
+  position: absolute; top: 0; bottom: 0;
+  background: var(--accent); opacity: .12;
+  pointer-events: none; z-index: 2;
+  border-left: 1.5px solid var(--accent);
+  border-right: 1.5px solid var(--accent);
+}
+.zoom-hint {
+  font-size: .78rem; color: var(--fg-muted); margin-top: .3rem;
+}
+
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.controls label { font-size: .85rem; color: var(--fg-muted); }
+.controls select, .controls input {
+  font: inherit; font-size: .875rem; color: var(--fg); background: var(--bg-sunk);
+  border: 1px solid var(--rule); border-radius: 6px; padding: .3rem .5rem;
+}
+.controls button {
+  font: inherit; font-size: .8rem; color: var(--fg-muted); background: var(--bg-sunk);
+  border: 1px solid var(--rule); border-radius: 6px; padding: .3rem .7rem; cursor: pointer;
+}
+.controls button:hover { color: var(--fg); border-color: var(--fg-muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 1.25rem 0 2rem; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; color: var(--fg-muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.vital { background: var(--bg-sunk); border: 1px solid var(--rule); border-radius: 10px; padding: 1.2rem 1.4rem; margin: 1.5rem 0 2rem; font-size: .93rem; line-height: 1.7; }
+.vital p:last-child { margin-bottom: 0; }
+.vital-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--fg-muted); margin-bottom: .5rem; font-weight: 600; }
+
+#theme-toggle {
+  position: fixed; top: 1rem; right: 1rem; z-index: 10;
+  width: 2.1rem; height: 2.1rem; border-radius: 50%; cursor: pointer;
+  background: var(--bg-sunk); color: var(--fg-muted);
+  border: 1px solid var(--rule); box-shadow: var(--shadow);
+  font-size: .95rem; line-height: 1; display: grid; place-items: center;
+}
+#theme-toggle:hover { color: var(--fg); }
+
+@media print {
+  #theme-toggle { display: none; }
+  main { max-width: none; padding: 0; }
+  h2 { break-after: avoid; }
+  .chart { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<button id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light or dark theme">◐</button>
+
+<main>
+  <h1>SPY Price Action</h1>
+  <p class="subtitle">__SUBTITLE__</p>
+
+  <div class="controls">
+    <label for="day-picker">Session</label>
+    <select id="day-picker"></select>
+    <button id="zoom-reset" style="display:none">Reset zoom</button>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div id="vital-box" class="vital">
+    <div class="vital-label">Vital — morning outlook</div>
+    <p id="vital-text"></p>
+  </div>
+
+  <h2>Candlestick</h2>
+  <p id="candle-commentary"></p>
+  <div class="chart" id="chart-candle"></div>
+  <p class="zoom-hint" id="zoom-hint">Drag across the chart to zoom in</p>
+
+  <h2>Daily Summary</h2>
+  <div id="daily-table"></div>
+
+  <p class="muted"><small>Snapshot generated __GENERATED__ · source: Massive API → postgres</small></p>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+
+<script id="meta" type="application/json">__META__</script>
+
+<script type="module">
+import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm";
+import * as d3   from "https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm";
+
+const raw = JSON.parse(document.getElementById("data").textContent);
+const meta = JSON.parse(document.getElementById("meta").textContent);
+const bars = raw.map(d => ({...d, ts: new Date(d.ts), day: d.ts.slice(0, 10)}));
+
+const days = [...new Set(bars.map(d => d.day))].sort();
+
+const picker = document.getElementById("day-picker");
+const zoomBtn = document.getElementById("zoom-reset");
+days.forEach(d => {
+  const opt = document.createElement("option");
+  opt.value = d;
+  opt.textContent = meta.dayLabels[d] || d;
+  picker.appendChild(opt);
+});
+picker.value = days[days.length - 1];
+
+const fmt = {
+  usd: d3.format("$,.2f"),
+  pct: d3.format("+.2%"),
+  vol: d3.format(",.0f"),
+  num: d3.format(",.2f"),
+  compact: d3.format(".3s"),
+};
+
+function dailyStats(dayBars) {
+  const o = dayBars[0].open;
+  const c = dayBars[dayBars.length - 1].close;
+  const h = d3.max(dayBars, d => d.high);
+  const l = d3.min(dayBars, d => d.low);
+  const v = d3.sum(dayBars, d => d.volume);
+  const chg = (c - o) / o;
+  return {open: o, close: c, high: h, low: l, volume: v, change: chg, range: h - l};
+}
+
+let zoomDomain = null;
+
+function renderDay(day) {
+  const dayBars = bars.filter(d => d.day === day);
+  const stats = dailyStats(dayBars);
+
+  document.getElementById("tiles").replaceChildren(...[
+    {label: "Open",   value: fmt.usd(stats.open)},
+    {label: "Close",  value: fmt.usd(stats.close), cls: stats.change >= 0 ? "up" : "down"},
+    {label: "High",   value: fmt.usd(stats.high)},
+    {label: "Low",    value: fmt.usd(stats.low)},
+    {label: "Change", value: fmt.pct(stats.change), cls: stats.change >= 0 ? "up" : "down"},
+    {label: "Volume", value: fmt.compact(stats.volume)},
+  ].map(({label, value, cls}) => {
+    const d = document.createElement("div");
+    d.className = "tile";
+    d.innerHTML = `<div class="label"></div><div class="value ${cls || ''}"></div>`;
+    d.querySelector(".label").textContent = label;
+    d.querySelector(".value").textContent = value;
+    return d;
+  }));
+
+  document.getElementById("vital-text").textContent = (meta.vital || {})[day] || "";
+  document.getElementById("candle-commentary").textContent = (meta.commentary || {})[day] || "";
+
+  renderCandle(dayBars);
+  zoomDomain = null;
+  zoomBtn.style.display = "none";
+}
+
+function getWidth() {
+  return Math.min(860, document.querySelector("main").clientWidth);
+}
+
+function renderCandle(dayBars, domain) {
+  const width = getWidth();
+  const filteredBars = domain
+    ? dayBars.filter(d => d.ts >= domain[0] && d.ts <= domain[1])
+    : dayBars;
+  const barsToShow = filteredBars.length > 0 ? filteredBars : dayBars;
+
+  const plotW = width - 60 - 16;
+  const n = barsToShow.length;
+  const bodyW = Math.max(2, Math.min(12, plotW / n * 0.8));
+  const wickW = 1;
+
+  const el = document.getElementById("chart-candle");
+  el.replaceChildren(Plot.plot({
+    width,
+    height: 360,
+    marginLeft: 60,
+    marginRight: 16,
+    x: {label: null, type: "time"},
+    y: {label: "SPY", grid: true, tickFormat: "$,.2f",
+        domain: [d3.min(barsToShow, d => d.low) - 0.2, d3.max(barsToShow, d => d.high) + 0.2]},
+    marks: [
+      Plot.ruleX(barsToShow, {
+        x: "ts", y1: "low", y2: "high",
+        stroke: d => d.close >= d.open ? "var(--up)" : "var(--down)",
+        strokeWidth: wickW
+      }),
+      Plot.ruleX(barsToShow, {
+        x: "ts", y1: "open", y2: "close",
+        stroke: d => d.close >= d.open ? "var(--up)" : "var(--down)",
+        strokeWidth: bodyW
+      }),
+      Plot.tip(barsToShow, Plot.pointerX({
+        x: "ts",
+        y: "high",
+        title: d => `${d3.timeFormat("%-I:%M %p")(d.ts)}\nO ${fmt.num(d.open)}  H ${fmt.num(d.high)}\nL ${fmt.num(d.low)}  C ${fmt.num(d.close)}\nVol ${fmt.vol(d.volume)}`
+      })),
+    ],
+  }));
+
+  let brushStartX = null;
+  let overlay = null;
+
+  function removeOverlay() {
+    if (overlay) { overlay.remove(); overlay = null; }
+  }
+
+  el.addEventListener("mousedown", e => {
+    if (!e.target.closest("svg")) return;
+    brushStartX = e.clientX;
+    removeOverlay();
+    overlay = document.createElement("div");
+    overlay.className = "brush-overlay";
+    const elRect = el.getBoundingClientRect();
+    overlay.style.left = (e.clientX - elRect.left) + "px";
+    overlay.style.width = "0px";
+    el.appendChild(overlay);
+  });
+
+  document.addEventListener("mousemove", e => {
+    if (brushStartX === null || !overlay) return;
+    const elRect = el.getBoundingClientRect();
+    const left = Math.min(e.clientX, brushStartX) - elRect.left;
+    const width = Math.abs(e.clientX - brushStartX);
+    overlay.style.left = Math.max(0, left) + "px";
+    overlay.style.width = width + "px";
+  });
+
+  document.addEventListener("mouseup", e => {
+    if (brushStartX === null) return;
+    const startX = brushStartX;
+    brushStartX = null;
+    removeOverlay();
+    const dx = Math.abs(e.clientX - startX);
+    if (dx < 20) return;
+    const svg = el.querySelector("svg");
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const marginLeft = 60;
+    const marginRight = 16;
+    const plotW = rect.width - marginLeft - marginRight;
+    const leftEdge = rect.left + marginLeft;
+    const px0 = Math.max(0, Math.min(e.clientX, startX) - leftEdge);
+    const px1 = Math.min(plotW, Math.max(e.clientX, startX) - leftEdge);
+    if (px1 <= px0) return;
+    const tMin = d3.min(barsToShow, d => d.ts);
+    const tMax = d3.max(barsToShow, d => d.ts);
+    const t0 = new Date(+tMin + (px0 / plotW) * (+tMax - +tMin));
+    const t1 = new Date(+tMin + (px1 / plotW) * (+tMax - +tMin));
+    zoomDomain = [t0, t1];
+    renderCandle(dayBars, zoomDomain);
+    zoomBtn.style.display = "";
+    document.getElementById("zoom-hint").textContent = "Drag to zoom further, or reset";
+  });
+}
+
+function renderDailyTable() {
+  const rows = days.map(day => {
+    const dayBars = bars.filter(d => d.day === day);
+    return {day, label: meta.dayLabels[day] || day, ...dailyStats(dayBars)};
+  });
+  const weekOpen = rows[0].open;
+  const weekClose = rows[rows.length - 1].close;
+  const weekHigh = d3.max(rows, d => d.high);
+  const weekLow = d3.min(rows, d => d.low);
+  const weekVol = d3.sum(rows, d => d.volume);
+  const weekChg = (weekClose - weekOpen) / weekOpen;
+
+  const table = document.createElement("table");
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Day</th><th class="num">Open</th><th class="num">High</th>
+        <th class="num">Low</th><th class="num">Close</th>
+        <th class="num">Change</th><th class="num">Range</th><th class="num">Volume</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map(r => `<tr>
+        <td>${r.label}</td>
+        <td class="num">${fmt.usd(r.open)}</td><td class="num">${fmt.usd(r.high)}</td>
+        <td class="num">${fmt.usd(r.low)}</td><td class="num">${fmt.usd(r.close)}</td>
+        <td class="num" style="color:var(${r.change >= 0 ? '--up' : '--down'})">${fmt.pct(r.change)}</td>
+        <td class="num">${fmt.usd(r.range)}</td>
+        <td class="num">${fmt.compact(r.volume)}</td>
+      </tr>`).join("")}
+      <tr style="font-weight:600;border-top:2px solid var(--rule)">
+        <td>Week</td>
+        <td class="num">${fmt.usd(weekOpen)}</td><td class="num">${fmt.usd(weekHigh)}</td>
+        <td class="num">${fmt.usd(weekLow)}</td><td class="num">${fmt.usd(weekClose)}</td>
+        <td class="num" style="color:var(${weekChg >= 0 ? '--up' : '--down'})">${fmt.pct(weekChg)}</td>
+        <td class="num">${fmt.usd(weekHigh - weekLow)}</td>
+        <td class="num">${fmt.compact(weekVol)}</td>
+      </tr>
+    </tbody>
+  `;
+  document.getElementById("daily-table").replaceChildren(table);
+}
+
+picker.addEventListener("input", () => renderDay(picker.value));
+zoomBtn.addEventListener("click", () => {
+  zoomDomain = null;
+  zoomBtn.style.display = "none";
+  document.getElementById("zoom-hint").textContent = "Drag across the chart to zoom in";
+  const dayBars = bars.filter(d => d.day === picker.value);
+  renderCandle(dayBars);
+});
+
+renderDay(picker.value);
+renderDailyTable();
+
+const root = document.documentElement;
+const media = matchMedia("(prefers-color-scheme: dark)");
+const resolved = () => root.dataset.theme === "auto" || !root.dataset.theme
+  ? (media.matches ? "dark" : "light") : root.dataset.theme;
+
+function rerender() {
+  renderDay(picker.value);
+  renderDailyTable();
+}
+
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  root.dataset.theme = resolved() === "dark" ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+  rerender();
+});
+media.addEventListener("change", () => { if (root.dataset.theme === "auto") rerender(); });
+try {
+  const saved = localStorage.getItem("theme");
+  if (saved === "dark" || saved === "light") { root.dataset.theme = saved; rerender(); }
+} catch {}
+</script>
+</body>
+</html>

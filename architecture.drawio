@@ -1,23 +1,23 @@
 <mxfile host="Electron" agent="Claude Code">
   <diagram id="trader-architecture" name="Architecture">
-    <mxGraphModel dx="575" dy="428" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+    <mxGraphModel dx="575" dy="428" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="api-container" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;verticalAlign=top;fontStyle=1;fontSize=14;arcSize=8;container=1;collapsible=0;" value="Massive API" vertex="1">
-          <mxGeometry height="100" width="540" x="60" y="40" as="geometry" />
+          <mxGeometry height="100" width="700" x="60" y="40" as="geometry" />
         </mxCell>
         <mxCell id="api-list-aggs" parent="api-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="list_aggs()" vertex="1">
-          <mxGeometry height="40" width="140" x="20" y="40" as="geometry" />
+          <mxGeometry height="40" width="150" x="20" y="40" as="geometry" />
         </mxCell>
         <mxCell id="api-options" parent="api-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="list_options_contracts()&lt;br&gt;+ list_aggs()" vertex="1">
-          <mxGeometry height="40" width="160" x="360" y="40" as="geometry" />
+          <mxGeometry height="40" width="160" x="525" y="40" as="geometry" />
         </mxCell>
         <mxCell id="pull-bars" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" value="pull_bars.py" vertex="1">
-          <mxGeometry height="44" width="140" x="80" y="200" as="geometry" />
+          <mxGeometry height="44" width="150" x="80" y="200" as="geometry" />
         </mxCell>
         <mxCell id="pull-options" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" value="pull_option_bars.py" vertex="1">
-          <mxGeometry height="44" width="150" x="440" y="200" as="geometry" />
+          <mxGeometry height="44" width="150" x="590" y="200" as="geometry" />
         </mxCell>
         <mxCell id="e1" edge="1" parent="1" source="api-list-aggs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pull-bars">
           <mxGeometry relative="1" as="geometry" />
@@ -26,16 +26,31 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="data-container" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;fontStyle=1;fontSize=14;arcSize=8;container=1;collapsible=0;" value="trader" vertex="1">
-          <mxGeometry height="100" width="540" x="60" y="310" as="geometry" />
+          <mxGeometry height="170" width="700" x="60" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="row-storage" parent="data-container" style="text;html=1;fontSize=10;fontColor=#9673a6;align=left;fontStyle=2;" value="storage (trader.data)" vertex="1">
+          <mxGeometry height="20" width="120" x="10" y="6" as="geometry" />
+        </mxCell>
+        <mxCell id="row-analysis" parent="data-container" style="text;html=1;fontSize=10;fontColor=#9673a6;align=left;fontStyle=2;" value="analysis" vertex="1">
+          <mxGeometry height="20" width="60" x="20" y="122" as="geometry" />
         </mxCell>
         <mxCell id="mod-store" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="data/bars.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;write_aggs(), read_bars()&lt;/font&gt;" vertex="1">
-          <mxGeometry height="48" width="160" x="15" y="38" as="geometry" />
+          <mxGeometry height="48" width="150" x="20" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="mod-indicators" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="indicators.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;read_macd(): MACD from bars&lt;/font&gt;" vertex="1">
-          <mxGeometry height="48" width="160" x="195" y="38" as="geometry" />
+        <mxCell id="mod-db" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="data/db.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;connect(), schema, ms_to_utc()&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="150" x="275" y="40" as="geometry" />
         </mxCell>
         <mxCell id="mod-options" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="data/options.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;write/read contracts + bars&lt;/font&gt;" vertex="1">
-          <mxGeometry height="48" width="150" x="375" y="38" as="geometry" />
+          <mxGeometry height="48" width="150" x="530" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-market-time" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;dashed=1;" value="market_time.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;ET, RTH, et_bounds()&lt;br&gt;used by every reader&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="135" x="110" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-indicators" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="indicators.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;read_macd()&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="135" x="260" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="mod-option-profits" parent="data-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="option_profits.py&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;contract_profits(),&lt;br&gt;best_profit_contract()&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="135" x="410" y="108" as="geometry" />
         </mxCell>
         <mxCell id="e4" edge="1" parent="1" source="pull-bars" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="mod-store">
           <mxGeometry relative="1" as="geometry" />
@@ -43,58 +58,67 @@
         <mxCell id="e6" edge="1" parent="1" source="pull-options" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="mod-options">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-import1" edge="1" parent="1" source="mod-indicators" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" target="mod-store" value="">
+        <mxCell id="imp-bars-db" edge="1" parent="1" source="mod-store" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="mod-db" value="imports">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-import2" edge="1" parent="1" source="mod-options" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="mod-store" value="imports">
+        <mxCell id="imp-opt-db" edge="1" parent="1" source="mod-options" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="mod-db" value="imports">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="imp-ind-bars" edge="1" parent="1" source="mod-indicators" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="mod-store" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="420" y="384" />
-              <mxPoint x="420" y="430" />
-              <mxPoint x="250" y="430" />
-              <mxPoint x="250" y="384" />
+              <mxPoint x="387" y="408" />
+              <mxPoint x="192" y="408" />
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="imp-prof-opt" edge="1" parent="1" source="mod-option-profits" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#999999;exitX=0.556;exitY=0;exitDx=0;exitDy=0;entryX=0.1;entryY=1;entryDx=0;entryDy=0;" target="mod-options" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="pg-container" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;fontStyle=1;fontSize=14;arcSize=8;container=1;collapsible=0;" value="Postgres" vertex="1">
-          <mxGeometry height="110" width="540" x="60" y="480" as="geometry" />
+          <mxGeometry height="110" width="700" x="60" y="550" as="geometry" />
         </mxCell>
         <mxCell id="tbl-bars" parent="pg-container" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="bars" vertex="1">
           <mxGeometry height="55" width="90" x="20" y="35" as="geometry" />
         </mxCell>
         <mxCell id="tbl-opt-bars" parent="pg-container" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="option_bars" vertex="1">
-          <mxGeometry height="55" width="110" x="280" y="35" as="geometry" />
+          <mxGeometry height="55" width="110" x="450" y="35" as="geometry" />
         </mxCell>
         <mxCell id="tbl-opt-contracts" parent="pg-container" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="option_contracts" vertex="1">
-          <mxGeometry height="55" width="110" x="420" y="35" as="geometry" />
+          <mxGeometry height="55" width="110" x="580" y="35" as="geometry" />
         </mxCell>
         <mxCell id="e7" edge="1" parent="1" source="mod-store" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="tbl-bars">
-          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="515" />
+              <mxPoint x="125" y="515" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="e9" edge="1" parent="1" source="mod-options" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="tbl-opt-bars">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="472" y="450" />
-              <mxPoint x="395" y="450" />
+              <mxPoint x="627" y="515" />
+              <mxPoint x="565" y="515" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e10" edge="1" parent="1" source="mod-options" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="tbl-opt-contracts">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="547" y="460" />
-              <mxPoint x="535" y="460" />
+              <mxPoint x="702" y="525" />
+              <mxPoint x="695" y="525" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="vital-eml" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;fontColor=#333333;" value="vital/*.eml" vertex="1">
-          <mxGeometry height="36" width="120" x="700" y="90" as="geometry" />
+          <mxGeometry height="36" width="120" x="800" y="90" as="geometry" />
         </mxCell>
         <mxCell id="eml-to-md" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=12;fontColor=#333333;" value="eml_to_md.py" vertex="1">
-          <mxGeometry height="44" width="120" x="700" y="200" as="geometry" />
+          <mxGeometry height="44" width="120" x="800" y="200" as="geometry" />
         </mxCell>
         <mxCell id="vital-md" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;fontColor=#333333;" value="vital/*.md" vertex="1">
-          <mxGeometry height="36" width="120" x="700" y="310" as="geometry" />
+          <mxGeometry height="36" width="120" x="800" y="310" as="geometry" />
         </mxCell>
         <mxCell id="ev1" edge="1" parent="1" source="vital-eml" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="eml-to-md">
           <mxGeometry relative="1" as="geometry" />
@@ -103,7 +127,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="doc-container" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontStyle=1;fontSize=14;arcSize=8;container=1;collapsible=0;" value="Document generation" vertex="1">
-          <mxGeometry height="120" width="760" x="60" y="660" as="geometry" />
+          <mxGeometry height="120" width="860" x="60" y="730" as="geometry" />
         </mxCell>
         <mxCell id="doc-sql" parent="doc-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="SQL or read_bars()&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RTH bars → JSON&lt;/font&gt;" vertex="1">
           <mxGeometry height="50" width="130" x="20" y="42" as="geometry" />
@@ -115,21 +139,21 @@
           <mxGeometry height="50" width="155" x="370" y="42" as="geometry" />
         </mxCell>
         <mxCell id="doc-output" parent="doc-container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" value="spy-weekly-*.html&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;Generated analysis docs&lt;/font&gt;" vertex="1">
-          <mxGeometry height="50" width="170" x="570" y="42" as="geometry" />
+          <mxGeometry height="50" width="170" x="650" y="42" as="geometry" />
         </mxCell>
         <mxCell id="e11" edge="1" parent="1" source="tbl-bars" style="edgeStyle=orthogonalEdgeStyle;rounded=1;fontSize=10;fontColor=#666666;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="doc-sql" value="__DATA__">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="125" y="630" />
-              <mxPoint x="145" y="630" />
+              <mxPoint x="125" y="700" />
+              <mxPoint x="145" y="700" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e12" edge="1" parent="1" source="vital-md" style="edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="doc-vital">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="760" y="640" />
-              <mxPoint x="508" y="640" />
+              <mxPoint x="860" y="700" />
+              <mxPoint x="508" y="700" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -140,21 +164,20 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="ed3" edge="1" parent="1" source="doc-template" style="edgeStyle=orthogonalEdgeStyle;rounded=1;fontSize=10;fontColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="doc-output" value="produces">
-          <mxGeometry relative="1" x="0.0032" as="geometry">
-            <mxPoint as="offset" />
+          <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="410" y="727" />
-              <mxPoint x="410" y="770" />
-              <mxPoint x="610" y="770" />
-              <mxPoint x="610" y="727" />
+              <mxPoint x="410" y="797" />
+              <mxPoint x="410" y="840" />
+              <mxPoint x="690" y="840" />
+              <mxPoint x="690" y="797" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="greeks" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=11;fontColor=#333333;dashed=1;" value="greeks_reference.py" vertex="1">
-          <mxGeometry height="40" width="140" x="780" y="550" as="geometry" />
+          <mxGeometry height="40" width="140" x="950" y="560" as="geometry" />
         </mxCell>
         <mxCell id="greeks-label" parent="1" style="text;html=1;fontSize=10;fontColor=#999999;align=center;" value="Pure math (no I/O)" vertex="1">
-          <mxGeometry height="20" width="120" x="790" y="590" as="geometry" />
+          <mxGeometry height="20" width="120" x="960" y="600" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

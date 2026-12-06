@@ -110,6 +110,9 @@ scripts/
   pull_bars.py          # fetch bars from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres
   greeks_reference.py   # regenerate GREEKS.md tables (no deps, no network)
+  eml_to_md.py          # vital/*.eml -> markdown (see vital/ above)
+  explain_ewm.py        # step-through of the EMA recurrence (teaching aid)
+tests/                  # pytest; no database needed
 data/                   # git-ignored; real market data lives here
 ```
 

@@ -25,6 +25,7 @@ theta and the other terms against the cost bar.
 docker compose up -d                              # postgres on :5432
 uv sync
 uv run scripts/pull_bars.py --ticker SPY --from 2026-08-01 --to 2026-08-05
+uv run pytest                                     # no database needed
 ```
 
 Needs `MASSIVE_API_KEY` in `.env` (see `.env.example`).
@@ -37,6 +38,20 @@ last wrote a row; it says nothing about the market.
 Connection comes from `DATABASE_URL`, or is assembled from the `POSTGRES_*` values
 compose.yaml reads. Note that massive returns extended-hours bars — filter to RTH
 downstream if you only want the regular session.
+
+Read them back with `read_bars()`, which returns a frame indexed in Eastern time
+and filtered to regular hours by default:
+
+```python
+from trader.data.bars import read_bars
+read_bars(start="2026-08-24", end="2026-08-28")          # Mon-Fri, RTH
+read_bars(start="2026-08-28 12:44", end="2026-08-28 13:00", rth=False)
+```
+
+Every `read_*` function treats a `start`/`end` with no zone as Eastern time, and a
+bare-date `end` includes that whole day. Values with a zone are used as given.
+Timestamps are stored in UTC, so raw SQL must convert explicitly; see
+[`timezone-handling.md`](timezone-handling.md).
 
 ## MACD
 
@@ -109,6 +124,9 @@ scripts/
   pull_bars.py          # fetch bars from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres
   greeks_reference.py   # regenerate GREEKS.md's tables (no deps, no network)
+  eml_to_md.py          # convert vital/*.eml newsletters to markdown
+  explain_ewm.py        # step-through of the EMA recurrence (teaching aid)
+tests/                  # pytest; no database needed
 data/                   # git-ignored; real market data lives here
 ```
 

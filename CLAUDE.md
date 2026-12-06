@@ -44,7 +44,6 @@ Needs `MASSIVE_API_KEY` in `.env` (see `.env.example`). Connection comes from
 
 ```bash
 uv run scripts/pull_bars.py --ticker SPY --from 2026-08-01 --to 2026-08-05
-uv run scripts/pull_macd.py --from 2026-08-01 --to 2026-08-05   # SPY 3/10 on 1m
 uv run scripts/pull_option_bars.py --from 2026-08-17 --to 2026-08-21
 uv run scripts/pull_option_bars.py --dry-run   # count API calls first
 ```
@@ -66,16 +65,16 @@ Eastern time, and a bare-date `end` includes that day (see `et_bounds()` in
 | Table              | Key                                                    | Notes                                     |
 |--------------------|--------------------------------------------------------|-------------------------------------------|
 | `bars`             | `(ticker, timespan, multiplier, ts)`                   | OHLCV; `modified_at` is write time        |
-| `macd`             | `(ticker, timespan, multiplier, fast_window, slow_window, ts)` | Stores EMA legs only; signal line computed on read via `read_macd()` |
 | `option_contracts` | OCC ticker                                             | Strike, expiry, type                      |
 | `option_bars`      | `(ticker, timespan, multiplier, ts)`                   | Separate from `bars` to avoid query cross-contamination |
 
 ## MACD specifics
 
-- Uses massive's EMA endpoint (not the MACD endpoint, which rejects
-  `signal_window >= long_window`).
-- `read_macd()` resets the signal EMA per session and drops each session's
-  first `warmup_bars` to avoid overnight-gap artefacts.
+- Computed from `bars` by `trader.indicators.read_macd()`; there is no MACD
+  table or pull script. Values match massive's EMA endpoint during RTH.
+- Every EMA restarts at each session's first bar. Default `premarket=True`
+  seeds from the first premarket print, so no RTH bars are dropped;
+  `premarket=False` seeds at 09:30 and pairs with `warmup_bars`.
 
 ## Options data specifics
 
@@ -102,11 +101,10 @@ Always use the `/analysis-doc` skill when creating analysis documents.
 ```
 src/trader/
   data/store.py         # OHLCV bars storage + read_bars(); et_bounds() time parsing
-  data/macd.py          # MACD legs storage + signal line on read
   data/options.py       # option contract terms + bars storage
+  indicators.py         # MACD computed from bars (read_macd)
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
-  pull_macd.py          # fetch MACD legs from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres
   greeks_reference.py   # regenerate GREEKS.md tables (no deps, no network)
 data/                   # git-ignored; real market data lives here

@@ -40,27 +40,20 @@ downstream if you only want the regular session.
 
 ## MACD
 
-```bash
-uv run scripts/pull_macd.py --from 2026-08-01 --to 2026-08-05   # SPY 3/10 on 1m
+```python
+from trader.indicators import read_macd
+read_macd(start="2026-08-24", end="2026-08-28")   # SPY 3/10/16 on 1m, RTH
 ```
 
-The `macd` table stores only what massive returned — `ema_fast`, `ema_slow`, and
-their difference — keyed by `(ticker, timespan, multiplier, fast_window,
-slow_window, ts)`. The signal line is an EMA of that difference, so it is a choice
-of period rather than an observation, and `trader.data.macd.read_macd()` computes
-it (and the histogram) at whatever `signal_window` you ask for. Re-parameterizing
-the signal costs nothing; changing the fast/slow pair needs a new pull.
+MACD is computed from `bars` on read: there is no MACD table and no pull. It uses
+the same `ewm(span, adjust=False)` recurrence as massive's EMA endpoint (the two
+agree during regular hours), but every window, fast, slow and signal, is a
+free parameter, and the result is identical on every run.
 
-The legs come from massive's *EMA* endpoint rather than its MACD endpoint because
-the latter rejects `signal_window >= long_window` — which rules out 3/10/16
-outright. Since the MACD line is `EMA(fast) - EMA(slow)` regardless of signal
-period, two EMA calls reconstruct it with no such constraint.
-
-`read_macd()` resets the signal EMA per session and drops each session's first
-`warmup_bars`. Both matter: an EMA carried across the overnight gap reads that gap
-as a large momentum impulse. Note this is mitigation, not a fix — the stored `macd`
-column came from massive, whose EMAs run continuously across sessions and warm up
-from thin overnight prints, and nothing on the read side can undo that.
+Every EMA restarts at each session's first bar, so nothing carries across the
+overnight gap. By default that is the first premarket print, which leaves the
+EMAs warm by 09:30 and nothing to discard. `premarket=False` seeds at the open
+instead; pair it with `warmup_bars` to drop the minutes still warming up.
 
 ## Options price history
 
@@ -106,12 +99,11 @@ to add once the underlying analysis says which contracts are worth the calls.
 
 ```
 src/trader/
-  data/store.py         # postgres storage for OHLCV bars (schema + upsert)
-  data/macd.py          # postgres storage for MACD legs + signal line on read
+  data/store.py         # postgres storage for OHLCV bars + read_bars()
   data/options.py       # postgres storage for option contract terms + bars
+  indicators.py         # MACD computed from bars
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
-  pull_macd.py          # fetch MACD legs from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres
   greeks_reference.py   # regenerate GREEKS.md's tables (no deps, no network)
 data/                   # git-ignored; real market data lives here

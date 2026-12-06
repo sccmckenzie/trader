@@ -49,9 +49,8 @@ the end bar out on its own.
 ## Applied everywhere
 
 Every reader now converts its inputs through `et_bounds()` in
-`src/trader/data/store.py`: `read_bars()`, `read_option_bars()`, `read_macd()`,
-`contract_profits()` / `best_profit_contract()`, `stored_tickers()`, and
-`scripts/validate_ema.py`.
+`src/trader/data/store.py`: `read_bars()`, `read_option_bars()`, `read_macd()` (now in `indicators.py`),
+`contract_profits()` / `best_profit_contract()` and `stored_tickers()`.
 
 - Naive strings and datetimes are exchange time; aware values pass through.
 - A bare date (`date` or `"YYYY-MM-DD"`) is midnight ET at the start of that day.

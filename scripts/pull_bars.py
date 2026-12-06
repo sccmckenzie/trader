@@ -16,7 +16,7 @@ import os
 from dotenv import load_dotenv
 from massive import RESTClient
 
-from trader.data.store import write_aggs
+from trader.data.bars import write_aggs
 
 
 def main() -> None:

@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 import pandas as pd
 import pytest
 
-from trader.data.store import ET, date_only, et_bounds, to_et
+from trader.market_time import ET, date_only, et_bounds, to_et
 
 
 def utc(*args: int) -> datetime:

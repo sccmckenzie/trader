@@ -102,7 +102,7 @@ Buying the move and buying the vol spike are the same click.
 Honest accounting, since the numbers above are model output, not measurement:
 
 - **Everything on this page is Black-Scholes with assumed IV.** No options quote
-  has ever been in this repo. The `bars` table ([`store.py`](src/trader/data/store.py))
+  has ever been in this repo. The `bars` table ([`bars.py`](src/trader/data/bars.py))
   holds underlying OHLCV only.
 - **Δ ≈ 0.5 ATM is safe** — it's structural, not a fitted parameter.
 - **Θ and ν depend entirely on the IV assumption**, and 0DTE IV swings intraday

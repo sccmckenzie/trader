@@ -54,7 +54,7 @@ ORDER BY ts;
 ```
 
 Equivalent in Python: `read_bars(start="{monday}", end="{friday}")` from
-`trader.data.store` (a bare-date `end` includes that day).
+`trader.data.bars` (a bare-date `end` includes that day).
 
 Each row: `{"ts":"2026-08-24T09:30:00","open":764.78,"high":764.81,"low":763.71,"close":763.765,"volume":475790.19}`
 

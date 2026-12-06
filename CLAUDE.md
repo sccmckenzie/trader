@@ -58,7 +58,7 @@ in UTC. To filter for regular trading hours, convert to Eastern time first:
 
 In Python, every `read_*` function treats naive `start`/`end` values as
 Eastern time, and a bare-date `end` includes that day (see `et_bounds()` in
-`store.py`).
+`trader/market_time.py`).
 
 ## Key tables
 
@@ -101,9 +101,11 @@ Always use the `/analysis-doc` skill when creating analysis documents.
 ```
 src/trader/
   data/db.py            # connection, full schema (created on first connect), helpers
-  data/store.py         # OHLCV bars storage + read_bars(); et_bounds() time parsing
+  data/bars.py          # OHLCV bars storage + read_bars()
   data/options.py       # option contract terms + bars storage
+  market_time.py        # exchange tz, RTH hours, to_et() / et_bounds() input parsing
   indicators.py         # MACD computed from bars (read_macd)
+  option_profits.py     # contract_profits() / best_profit_contract() (see issue #1)
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres

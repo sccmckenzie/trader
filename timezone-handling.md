@@ -20,7 +20,7 @@ The window you mean in Eastern time and the window queried were 4 hours apart
 
 ## Fix
 
-`to_et()` in `src/trader/data/store.py` makes inputs timezone-aware in exchange
+`to_et()` in `src/trader/market_time.py` makes inputs timezone-aware in exchange
 time before they reach SQL:
 
 ```python
@@ -37,7 +37,7 @@ def to_et(t: str | datetime) -> datetime:
 - Naive strings and datetimes are treated as `America/New_York`.
 - Already-aware values pass through unchanged, so callers that are explicit
   about the zone are not affected.
-- `contract_profits()` in `src/trader/data/options.py` calls it on both `start`
+- `contract_profits()` (now in `src/trader/option_profits.py`) calls it on both `start`
   and `end`. `best_profit_contract()` goes through `contract_profits()`, so it
   is covered too.
 
@@ -49,7 +49,7 @@ the end bar out on its own.
 ## Applied everywhere
 
 Every reader now converts its inputs through `et_bounds()` in
-`src/trader/data/store.py`: `read_bars()`, `read_option_bars()`, `read_macd()` (now in `indicators.py`),
+`src/trader/market_time.py`: `read_bars()`, `read_option_bars()`, `read_macd()`,
 `contract_profits()` / `best_profit_contract()` and `stored_tickers()`.
 
 - Naive strings and datetimes are exchange time; aware values pass through.

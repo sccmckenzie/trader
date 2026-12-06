@@ -100,9 +100,11 @@ to add once the underlying analysis says which contracts are worth the calls.
 ```
 src/trader/
   data/db.py            # connection, full schema (created on first connect), helpers
-  data/store.py         # postgres storage for OHLCV bars + read_bars()
+  data/bars.py          # postgres storage for OHLCV bars + read_bars()
   data/options.py       # postgres storage for option contract terms + bars
+  market_time.py        # exchange tz, RTH hours, start/end parsing
   indicators.py         # MACD computed from bars
+  option_profits.py     # rank contracts by premium change in a window
 scripts/
   pull_bars.py          # fetch bars from massive -> postgres
   pull_option_bars.py   # fetch 0DTE chain terms + minute bars -> postgres

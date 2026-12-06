@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trader.data.store import EXCHANGE_TZ
 from trader.indicators import macd, session_macd
+from trader.market_time import EXCHANGE_TZ
 
 
 def minute_bars(day: str, start: str, end: str, seed: int = 0) -> pd.DataFrame:

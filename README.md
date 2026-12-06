@@ -99,6 +99,7 @@ to add once the underlying analysis says which contracts are worth the calls.
 
 ```
 src/trader/
+  data/db.py            # connection, full schema (created on first connect), helpers
   data/store.py         # postgres storage for OHLCV bars + read_bars()
   data/options.py       # postgres storage for option contract terms + bars
   indicators.py         # MACD computed from bars

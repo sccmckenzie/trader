@@ -19,65 +19,20 @@ premium was $2.16 at 09:31; only the join to `option_contracts` says that was
 the 775 call expiring that afternoon, which is the whole of what "0DTE ATM"
 means. `read_option_bars` always returns them joined for that reason.
 
-Same lack of a migration story as the other tables: SCHEMA only runs on tables
-that don't exist, so changing a column means dropping and re-pulling. Note that
-this is now a slightly worse trade than it was for `bars` — an options backfill
-is many more API calls than a single underlying's, so a re-pull is no longer
-free.
+Schema, connection and the migration caveat live in `db.py`. Note that a
+re-pull is costlier here than for `bars`: an options backfill is many more
+rate-limited API calls than a single underlying's.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pandas as pd
-import psycopg
 
-from trader.data.store import (
-    EXCHANGE_TZ,
-    RTH_CLOSE,
-    RTH_OPEN,
-    date_only,
-    dsn,
-    et_bounds,
-)
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS option_contracts (
-    ticker              TEXT        NOT NULL,
-    underlying_ticker   TEXT        NOT NULL,
-    contract_type       TEXT,
-    expiration_date     DATE,
-    strike_price        DOUBLE PRECISION,
-    shares_per_contract INTEGER,
-    exercise_style      TEXT,
-    primary_exchange    TEXT,
-    modified_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (ticker)
-);
-
--- The selection every pull and every read starts from: "the contracts on this
--- underlying expiring this day, near this strike".
-CREATE INDEX IF NOT EXISTS option_contracts_chain
-    ON option_contracts (underlying_ticker, expiration_date, strike_price);
-
-CREATE TABLE IF NOT EXISTS option_bars (
-    ticker       TEXT        NOT NULL,
-    timespan     TEXT        NOT NULL,
-    multiplier   INTEGER     NOT NULL,
-    ts           TIMESTAMPTZ NOT NULL,
-    open         DOUBLE PRECISION,
-    high         DOUBLE PRECISION,
-    low          DOUBLE PRECISION,
-    close        DOUBLE PRECISION,
-    volume       DOUBLE PRECISION,
-    vwap         DOUBLE PRECISION,
-    transactions BIGINT,
-    modified_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (ticker, timespan, multiplier, ts)
-);
-"""
+from trader.data.db import fetch_all, ms_to_utc, write_rows
+from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, date_only, et_bounds
 
 UPSERT_CONTRACTS = """
 INSERT INTO option_contracts (ticker, underlying_ticker, contract_type,
@@ -116,11 +71,11 @@ SELECT_CONTRACTS = """
 SELECT ticker, underlying_ticker, contract_type, expiration_date, strike_price,
        shares_per_contract, exercise_style, primary_exchange
 FROM option_contracts
-WHERE underlying_ticker = %s
-  AND (%s::date IS NULL OR expiration_date = %s)
-  AND (%s::text IS NULL OR contract_type = %s)
-  AND (%s::float8 IS NULL OR strike_price >= %s)
-  AND (%s::float8 IS NULL OR strike_price <= %s)
+WHERE underlying_ticker = %(underlying)s
+  AND (%(expiration)s::date IS NULL OR expiration_date = %(expiration)s)
+  AND (%(contract_type)s::text IS NULL OR contract_type = %(contract_type)s)
+  AND (%(strike_min)s::float8 IS NULL OR strike_price >= %(strike_min)s)
+  AND (%(strike_max)s::float8 IS NULL OR strike_price <= %(strike_max)s)
 ORDER BY expiration_date, strike_price, contract_type;
 """
 
@@ -129,11 +84,12 @@ SELECT b.ts, b.ticker, c.contract_type, c.strike_price, c.expiration_date,
        b.open, b.high, b.low, b.close, b.volume, b.vwap, b.transactions
 FROM option_bars b
 JOIN option_contracts c USING (ticker)
-WHERE c.underlying_ticker = %s AND b.timespan = %s AND b.multiplier = %s
-  AND (%s::date IS NULL OR c.expiration_date = %s)
-  AND (%s::text IS NULL OR c.contract_type = %s)
-  AND (%s::timestamptz IS NULL OR b.ts >= %s)
-  AND (%s::timestamptz IS NULL OR b.ts < %s)
+WHERE c.underlying_ticker = %(underlying)s
+  AND b.timespan = %(timespan)s AND b.multiplier = %(multiplier)s
+  AND (%(expiration)s::date IS NULL OR c.expiration_date = %(expiration)s)
+  AND (%(contract_type)s::text IS NULL OR c.contract_type = %(contract_type)s)
+  AND (%(start)s::timestamptz IS NULL OR b.ts >= %(start)s)
+  AND (%(end)s::timestamptz IS NULL OR b.ts < %(end)s)
 ORDER BY b.ts, c.strike_price, c.contract_type;
 """
 
@@ -153,13 +109,7 @@ def write_contracts(contracts: Iterable, *, conninfo: str | None = None) -> int:
         )
         for c in contracts
     ]
-    if not rows:
-        return 0
-
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SCHEMA)
-        cur.executemany(UPSERT_CONTRACTS, rows)
-    return len(rows)
+    return write_rows(UPSERT_CONTRACTS, rows, conninfo=conninfo)
 
 
 def write_option_aggs(
@@ -176,8 +126,7 @@ def write_option_aggs(
             ticker,
             timespan,
             multiplier,
-            # massive gives epoch milliseconds, UTC.
-            datetime.fromtimestamp(a.timestamp / 1000, tz=UTC),
+            ms_to_utc(a.timestamp),
             a.open,
             a.high,
             a.low,
@@ -188,13 +137,7 @@ def write_option_aggs(
         )
         for a in aggs
     ]
-    if not rows:
-        return 0
-
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SCHEMA)
-        cur.executemany(UPSERT_BARS, rows)
-    return len(rows)
+    return write_rows(UPSERT_BARS, rows, conninfo=conninfo)
 
 
 def read_contracts(
@@ -207,16 +150,12 @@ def read_contracts(
     conninfo: str | None = None,
 ) -> pd.DataFrame:
     """Read stored contract terms. One row per contract, no price data."""
-    params = (
-        underlying,
-        expiration, expiration,
-        contract_type, contract_type,
-        strike_min, strike_min,
-        strike_max, strike_max,
-    )
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SELECT_CONTRACTS, params)
-        rows = cur.fetchall()
+    params = {
+        "underlying": underlying, "expiration": expiration,
+        "contract_type": contract_type,
+        "strike_min": strike_min, "strike_max": strike_max,
+    }
+    rows = fetch_all(SELECT_CONTRACTS, params, conninfo=conninfo)
 
     return pd.DataFrame(
         rows,
@@ -256,15 +195,12 @@ def read_option_bars(
     bare-date `end` includes that day.
     """
     lo, hi = et_bounds(start, end)
-    params = (
-        underlying, timespan, multiplier,
-        expiration, expiration,
-        contract_type, contract_type,
-        lo, lo, hi, hi,
-    )
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SELECT_BARS, params)
-        rows = cur.fetchall()
+    params = {
+        "underlying": underlying, "timespan": timespan, "multiplier": multiplier,
+        "expiration": expiration, "contract_type": contract_type,
+        "start": lo, "end": hi,
+    }
+    rows = fetch_all(SELECT_BARS, params, conninfo=conninfo)
 
     cols = [
         "ts", "ticker", "contract_type", "strike_price", "expiration_date",
@@ -285,8 +221,8 @@ def read_option_bars(
 SELECT_STORED = """
 SELECT DISTINCT ticker
 FROM option_bars
-WHERE timespan = %s AND multiplier = %s
-  AND ts >= %s AND ts < %s;
+WHERE timespan = %(timespan)s AND multiplier = %(multiplier)s
+  AND ts >= %(start)s AND ts < %(end)s;
 """
 
 
@@ -402,7 +338,5 @@ def stored_tickers(
     flag to ignore it.
     """
     lo, hi = et_bounds(session, session)
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SCHEMA)
-        cur.execute(SELECT_STORED, (timespan, multiplier, lo, hi))
-        return {r[0] for r in cur.fetchall()}
+    params = {"timespan": timespan, "multiplier": multiplier, "start": lo, "end": hi}
+    return {r[0] for r in fetch_all(SELECT_STORED, params, conninfo=conninfo)}

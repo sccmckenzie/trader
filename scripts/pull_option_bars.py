@@ -49,11 +49,12 @@ from __future__ import annotations
 import argparse
 import os
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 from dotenv import load_dotenv
 from massive import RESTClient
 
+from trader.data.db import ms_to_utc
 from trader.data.options import stored_tickers, write_contracts, write_option_aggs
 
 
@@ -112,7 +113,7 @@ def sessions(client: RESTClient, pacer: Pacer, ticker: str, from_: str, to: str)
         # massive gives epoch milliseconds, UTC. A daily bar is stamped at the
         # session's 00:00 exchange time, which is 04:00/05:00 UTC — so the UTC
         # date is the session date.
-        yield datetime.fromtimestamp(a.timestamp / 1000, tz=UTC).date(), a.open
+        yield ms_to_utc(a.timestamp).date(), a.open
 
 
 def chain(

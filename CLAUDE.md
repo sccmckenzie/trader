@@ -100,6 +100,7 @@ Always use the `/analysis-doc` skill when creating analysis documents.
 
 ```
 src/trader/
+  data/db.py            # connection, full schema (created on first connect), helpers
   data/store.py         # OHLCV bars storage + read_bars(); et_bounds() time parsing
   data/options.py       # option contract terms + bars storage
   indicators.py         # MACD computed from bars (read_macd)

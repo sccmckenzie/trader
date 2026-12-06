@@ -5,14 +5,7 @@ overlapping date range updates rows in place instead of duplicating them —
 backfills and daily top-ups can both just run. `modified_at` records when a row
 was last written — it tracks our write, not anything about the market.
 
-There is no migration story yet: SCHEMA only runs on a table that doesn't exist,
-so changing a column here means dropping `bars` and re-pulling. That's the right
-trade while the data is small and re-fetchable — revisit it once a backfill costs
-real time or money.
-
-Connection comes from `DATABASE_URL` if set; otherwise it is assembled from the
-same POSTGRES_* variables compose.yaml reads, so overriding the password in .env
-moves both the container and this module together.
+Schema, connection and the migration caveat live in `db.py`.
 
 Time inputs: every `read_*` function in this package runs `start`/`end` through
 `et_bounds()`. Naive values (strings or datetimes with no zone) are exchange
@@ -24,14 +17,13 @@ hours without any error.
 
 from __future__ import annotations
 
-import os
 import zoneinfo
 from collections.abc import Iterable
-from datetime import UTC, date, datetime, time, timedelta
-from urllib.parse import quote
+from datetime import date, datetime, time, timedelta
 
 import pandas as pd
-import psycopg
+
+from trader.data.db import fetch_all, ms_to_utc, write_rows
 
 EXCHANGE_TZ = "America/New_York"
 RTH_OPEN, RTH_CLOSE = "09:30", "15:59"
@@ -86,25 +78,6 @@ def et_bounds(
     return lo, hi
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS bars (
-    ticker       TEXT        NOT NULL,
-    timespan     TEXT        NOT NULL,
-    multiplier   INTEGER     NOT NULL,
-    ts           TIMESTAMPTZ NOT NULL,
-    open         DOUBLE PRECISION,
-    high         DOUBLE PRECISION,
-    low          DOUBLE PRECISION,
-    close        DOUBLE PRECISION,
-    volume       DOUBLE PRECISION,
-    vwap         DOUBLE PRECISION,
-    transactions BIGINT,
-    otc          BOOLEAN,
-    modified_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (ticker, timespan, multiplier, ts)
-);
-"""
-
 UPSERT = """
 INSERT INTO bars (ticker, timespan, multiplier, ts, open, high, low, close,
                   volume, vwap, transactions, otc)
@@ -125,30 +98,11 @@ ON CONFLICT (ticker, timespan, multiplier, ts) DO UPDATE SET
 SELECT = """
 SELECT ts, open, high, low, close, volume, vwap, transactions
 FROM bars
-WHERE ticker = %s AND timespan = %s AND multiplier = %s
-  AND (%s::timestamptz IS NULL OR ts >= %s)
-  AND (%s::timestamptz IS NULL OR ts < %s)
+WHERE ticker = %(ticker)s AND timespan = %(timespan)s AND multiplier = %(multiplier)s
+  AND (%(start)s::timestamptz IS NULL OR ts >= %(start)s)
+  AND (%(end)s::timestamptz IS NULL OR ts < %(end)s)
 ORDER BY ts;
 """
-
-
-def dsn() -> str:
-    """Connection string, read at call time so `load_dotenv()` has run first.
-
-    Defaults mirror compose.yaml's, including postgres's own rule that the
-    database name falls back to the user name when POSTGRES_DB is unset.
-    """
-    if url := os.environ.get("DATABASE_URL"):
-        return url
-
-    user = os.environ.get("POSTGRES_USER", "postgres")
-    password = os.environ.get("POSTGRES_PASSWORD", "postgres")
-    host = os.environ.get("POSTGRES_HOST", "localhost")
-    port = os.environ.get("POSTGRES_PORT", "5432")
-    database = os.environ.get("POSTGRES_DB", user)
-    # safe="" so a "/" or "@" in the password can't break the URL apart.
-    esc = lambda s: quote(s, safe="")  # noqa: E731
-    return f"postgresql://{esc(user)}:{esc(password)}@{host}:{port}/{esc(database)}"
 
 
 def write_aggs(
@@ -165,8 +119,7 @@ def write_aggs(
             ticker,
             timespan,
             multiplier,
-            # massive gives epoch milliseconds, UTC.
-            datetime.fromtimestamp(a.timestamp / 1000, tz=UTC),
+            ms_to_utc(a.timestamp),
             a.open,
             a.high,
             a.low,
@@ -178,13 +131,7 @@ def write_aggs(
         )
         for a in aggs
     ]
-    if not rows:
-        return 0
-
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SCHEMA)
-        cur.executemany(UPSERT, rows)
-    return len(rows)
+    return write_rows(UPSERT, rows, conninfo=conninfo)
 
 
 def read_bars(
@@ -203,10 +150,11 @@ def read_bars(
     bare-date `end` includes that day. Columns are the OHLCV fields plus `day`.
     """
     lo, hi = et_bounds(start, end)
-    params = (ticker, timespan, multiplier, lo, lo, hi, hi)
-    with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
-        cur.execute(SELECT, params)
-        rows = cur.fetchall()
+    params = {
+        "ticker": ticker, "timespan": timespan, "multiplier": multiplier,
+        "start": lo, "end": hi,
+    }
+    rows = fetch_all(SELECT, params, conninfo=conninfo)
 
     cols = ["ts", "open", "high", "low", "close", "volume", "vwap", "transactions"]
     df = pd.DataFrame(rows, columns=cols)

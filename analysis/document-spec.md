@@ -36,8 +36,10 @@ Copy the template. Replace these markers:
 ### `__DATA__` — bars JSON
 
 Query RTH bars for the week, emit as a JSON array. Bars are stored in
-UTC (`timestamp with time zone`), so convert to Eastern time before
-filtering and for the output timestamps:
+UTC (`timestamp with time zone`). Write the bounds as Eastern wall-clock
+times and let Postgres apply the offset. Never hardcode UTC hours: the
+offset is -4 in summer and -5 in winter, and a fixed `20:01+00` cutoff
+drops Friday's last hour under standard time.
 
 ```sql
 SELECT ts AT TIME ZONE 'America/New_York' AS ts_et,
@@ -45,12 +47,14 @@ SELECT ts AT TIME ZONE 'America/New_York' AS ts_et,
 FROM bars
 WHERE ticker = 'SPY'
   AND timespan = 'minute' AND multiplier = 1
-  AND ts >= '{monday} 13:30:00+00' AND ts < '{friday} 20:01:00+00'
-  AND EXTRACT(hour FROM ts AT TIME ZONE 'America/New_York') * 60
-      + EXTRACT(minute FROM ts AT TIME ZONE 'America/New_York')
-      BETWEEN 570 AND 959
+  AND ts >= ('{monday}'::timestamp AT TIME ZONE 'America/New_York')
+  AND ts <  (('{friday}'::timestamp + interval '1 day') AT TIME ZONE 'America/New_York')
+  AND (ts AT TIME ZONE 'America/New_York')::time BETWEEN '09:30' AND '15:59'
 ORDER BY ts;
 ```
+
+Equivalent in Python: `read_bars(start="{monday}", end="{friday}")` from
+`trader.data.store` (a bare-date `end` includes that day).
 
 Each row: `{"ts":"2026-08-24T09:30:00","open":764.78,"high":764.81,"low":763.71,"close":763.765,"volume":475790.19}`
 

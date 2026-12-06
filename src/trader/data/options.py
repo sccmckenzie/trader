@@ -34,7 +34,14 @@ from datetime import UTC, date, datetime, timedelta
 import pandas as pd
 import psycopg
 
-from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, dsn, to_et
+from trader.data.store import (
+    EXCHANGE_TZ,
+    RTH_CLOSE,
+    RTH_OPEN,
+    date_only,
+    dsn,
+    et_bounds,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS option_contracts (
@@ -228,8 +235,8 @@ def read_option_bars(
     contract_type: str | None = None,
     timespan: str = "minute",
     multiplier: int = 1,
-    start: str | datetime | None = None,
-    end: str | datetime | None = None,
+    start: str | date | datetime | None = None,
+    end: str | date | datetime | None = None,
     rth: bool = True,
     conninfo: str | None = None,
 ) -> pd.DataFrame:
@@ -244,12 +251,16 @@ def read_option_bars(
     forward-fills or drops — for a 1–10 minute hold, a premium that has not
     printed in four minutes is itself information about whether the trade was
     exitable.
+
+    `start`/`end` follow `et_bounds()`: naive values are exchange time, and a
+    bare-date `end` includes that day.
     """
+    lo, hi = et_bounds(start, end)
     params = (
         underlying, timespan, multiplier,
         expiration, expiration,
         contract_type, contract_type,
-        start, start, end, end,
+        lo, lo, hi, hi,
     )
     with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
         cur.execute(SELECT_BARS, params)
@@ -281,8 +292,8 @@ WHERE timespan = %s AND multiplier = %s
 
 def contract_profits(
     *,
-    start: str | datetime,
-    end: str | datetime,
+    start: str | date | datetime,
+    end: str | date | datetime,
     underlying: str = "SPY",
     timespan: str = "minute",
     multiplier: int = 1,
@@ -294,15 +305,19 @@ def contract_profits(
 
     Both *start* and *end* are inclusive.  Naive datetimes (and bare strings)
     are interpreted as exchange-local time (America/New_York), matching the
-    timestamps shown in the bars index.
+    timestamps shown in the bars index.  A bare-date *end* covers that day.
 
     Returns a DataFrame indexed by ticker with columns ``contract_type``,
     ``strike_price``, ``expiration_date``, ``first_open``, ``last_close``,
     ``profit``, ``pct_return``, ``first_ts``, ``last_ts``, sorted descending
     by *sort_by* (``"profit"`` or ``"pct_return"``).  Empty when no bars exist.
     """
-    start = to_et(start)
-    end = to_et(end) + timedelta(minutes=multiplier)
+    # Inclusive end: a datetime `end` is pushed forward one bar so the bar
+    # stamped `end` is read. A bare-date `end` already covers its whole day.
+    lo, hi = et_bounds(start, end)
+    if date_only(end) is None:
+        hi += timedelta(minutes=multiplier)
+    start, end = lo, hi
     df = read_option_bars(
         underlying=underlying,
         timespan=timespan,
@@ -337,8 +352,8 @@ def contract_profits(
 
 def best_profit_contract(
     *,
-    start: str | datetime,
-    end: str | datetime,
+    start: str | date | datetime,
+    end: str | date | datetime,
     underlying: str = "SPY",
     timespan: str = "minute",
     multiplier: int = 1,
@@ -386,9 +401,7 @@ def stored_tickers(
     topping up a session that is still open, which is why the puller offers a
     flag to ignore it.
     """
-    lo = datetime.combine(session, datetime.min.time())
-    lo = pd.Timestamp(lo, tz=EXCHANGE_TZ).to_pydatetime()
-    hi = lo + timedelta(days=1)
+    lo, hi = et_bounds(session, session)
     with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
         cur.execute(SCHEMA)
         cur.execute(SELECT_STORED, (timespan, multiplier, lo, hi))

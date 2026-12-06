@@ -14,18 +14,16 @@ steady-state agreement.
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import datetime
 
 import pandas as pd
 import psycopg
 
-from trader.data.store import dsn
-
-EXCHANGE_TZ = "America/New_York"
+from trader.data.store import EXCHANGE_TZ, dsn, et_bounds
 
 
 def load_bars(conn, *, ticker: str, timespan: str, multiplier: int,
-              start: str, end: str | None) -> pd.DataFrame:
+              start: datetime, end: datetime | None) -> pd.DataFrame:
     q = """
     SELECT ts, close FROM bars
     WHERE ticker = %s AND timespan = %s AND multiplier = %s AND ts >= %s
@@ -42,7 +40,7 @@ def load_bars(conn, *, ticker: str, timespan: str, multiplier: int,
 
 def load_macd(conn, *, ticker: str, timespan: str, multiplier: int,
               fast_window: int, slow_window: int,
-              start: str, end: str | None) -> pd.DataFrame:
+              start: datetime, end: datetime | None) -> pd.DataFrame:
     q = """
     SELECT ts, ema_fast, ema_slow, macd FROM macd
     WHERE ticker = %s AND timespan = %s AND multiplier = %s
@@ -74,19 +72,21 @@ def main() -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ticker", default="SPY")
     p.add_argument("--from", dest="from_", default="2026-08-01")
-    p.add_argument("--to", default=None)
+    p.add_argument("--to", default=None, help="inclusive exchange date")
     p.add_argument("--timespan", default="minute")
     p.add_argument("--multiplier", type=int, default=1)
     p.add_argument("--fast", type=int, default=3)
     p.add_argument("--slow", type=int, default=10)
     args = p.parse_args()
 
+    # Dates are exchange days; --to is inclusive. See et_bounds().
+    start, end = et_bounds(args.from_, args.to)
     with psycopg.connect(dsn()) as conn:
         bars = load_bars(conn, ticker=args.ticker, timespan=args.timespan,
-                         multiplier=args.multiplier, start=args.from_, end=args.to)
+                         multiplier=args.multiplier, start=start, end=end)
         stored = load_macd(conn, ticker=args.ticker, timespan=args.timespan,
                            multiplier=args.multiplier, fast_window=args.fast,
-                           slow_window=args.slow, start=args.from_, end=args.to)
+                           slow_window=args.slow, start=start, end=end)
 
     if bars.empty:
         print("No bars found."); return

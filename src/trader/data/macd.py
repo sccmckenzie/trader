@@ -22,12 +22,12 @@ period, so two EMA calls reconstruct it with no such constraint.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pandas as pd
 import psycopg
 
-from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, dsn
+from trader.data.store import EXCHANGE_TZ, RTH_CLOSE, RTH_OPEN, dsn, et_bounds
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS macd (
@@ -111,8 +111,8 @@ def read_macd(
     slow_window: int = 10,
     signal_window: int = 16,
     multiplier: int = 1,
-    start: str | datetime | None = None,
-    end: str | datetime | None = None,
+    start: str | date | datetime | None = None,
+    end: str | date | datetime | None = None,
     rth: bool = True,
     warmup_bars: int = 60,
     conninfo: str | None = None,
@@ -121,6 +121,8 @@ def read_macd(
 
     Returns a frame indexed by exchange-local timestamp with columns
     `ema_fast`, `ema_slow`, `macd`, `signal`, `histogram`, `day`.
+    `start`/`end` follow `et_bounds()`: naive values are exchange time, and a
+    bare-date `end` includes that day.
 
     The signal EMA is reset per session and the first `warmup_bars` of each
     session are dropped. Both matter: an EMA carried across the overnight gap
@@ -134,9 +136,10 @@ def read_macd(
     consecutive periods. Nothing on the read side can undo that; discarding the
     early bars is what keeps it out of the usable range.
     """
+    lo, hi = et_bounds(start, end)
     params = (
         ticker, timespan, multiplier, fast_window, slow_window,
-        start, start, end, end,
+        lo, lo, hi, hi,
     )
     with psycopg.connect(conninfo or dsn()) as conn, conn.cursor() as cur:
         cur.execute(SELECT, params)

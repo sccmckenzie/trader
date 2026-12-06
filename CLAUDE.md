@@ -10,6 +10,8 @@ what to trade, not how to place orders.
 
 Use `uv` exclusively — never bare `python`, `python3`, or `pip`.
 
+Tests: `uv run pytest` (no database needed).
+
 ## vital/
 
 Licensed market commentary (`.eml` exports). The entire directory is gitignored
@@ -55,6 +57,10 @@ in UTC. To filter for regular trading hours, convert to Eastern time first:
 `ts AT TIME ZONE 'America/New_York'`. Filtering on raw `ts` values like
 `EXTRACT(hour FROM ts) BETWEEN 9 AND 15` silently pulls premarket data.
 
+In Python, every `read_*` function treats naive `start`/`end` values as
+Eastern time, and a bare-date `end` includes that day (see `et_bounds()` in
+`store.py`).
+
 ## Key tables
 
 | Table              | Key                                                    | Notes                                     |
@@ -95,7 +101,7 @@ Always use the `/analysis-doc` skill when creating analysis documents.
 
 ```
 src/trader/
-  data/store.py         # postgres storage for OHLCV bars (schema + upsert)
+  data/store.py         # OHLCV bars storage + read_bars(); et_bounds() time parsing
   data/macd.py          # MACD legs storage + signal line on read
   data/options.py       # option contract terms + bars storage
 scripts/
